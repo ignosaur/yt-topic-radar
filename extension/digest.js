@@ -942,7 +942,7 @@ function renderMainDigest() {
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase">${esc(String(v.videoType).replace("_", " "))}</span>
                 <span class="px-2 py-0.5 rounded border ${verdictColor} font-medium">Verdict: ${esc(v.worthWatchingFull)}</span>
-                <span class="text-slate-400">Signal ${esc(v.signalScore)}/100 • ${esc(v.durationText)}</span>
+                <span class="text-slate-400">Signal ${esc(v.signalScore)} • ${esc(v.durationText)}</span>
               </div>
               <h3 class="text-lg font-bold text-white leading-snug">
                 ${/^https?:\/\//i.test(String(v.url ?? "")) ? `<a href="${esc(v.url)}" target="_blank" class="hover:text-red-400 transition">${idx + 1}. ${esc(v.title)}</a>` : `<span>${idx + 1}. ${esc(v.title)}</span>`}
@@ -1443,289 +1443,6 @@ var init_digest = __esm(() => {
   ensureTelemetryNotice();
 });
 
-// ui/fetch-bind.ts
-var nativeFetch = globalThis.fetch;
-if (nativeFetch && typeof nativeFetch.bind === "function")
-  globalThis.fetch = nativeFetch.bind(globalThis);
-
-// node_modules/youtubei.js/dist/src/utils/Log.js
-var Level = {
-  NONE: 0,
-  ERROR: 1,
-  WARNING: 2,
-  INFO: 3,
-  DEBUG: 4
-}, log_map = {
-  [Level.ERROR]: (...args) => console.error(...args),
-  [Level.WARNING]: (...args) => console.warn(...args),
-  [Level.INFO]: (...args) => console.info(...args),
-  [Level.DEBUG]: (...args) => console.debug(...args)
-}, log_level = [Level.WARNING];
-function doLog(level, tag, args) {
-  if (!log_map[level] || !log_level.includes(level))
-    return;
-  let tags = ["[YOUTUBEJS]"];
-  if (tag)
-    tags.push(`[${tag}]`);
-  log_map[level](`${tags.join("")}:`, ...args || []);
-}
-var warn = (tag, ...args) => doLog(Level.WARNING, tag, args), error = (tag, ...args) => doLog(Level.ERROR, tag, args), info = (tag, ...args) => doLog(Level.INFO, tag, args), debug = (tag, ...args) => doLog(Level.DEBUG, tag, args);
-
-// node_modules/youtubei.js/dist/src/parser/helpers.js
-var isObserved = Symbol("ObservedArray.isObserved");
-
-class YTNode {
-  static type = "YTNode";
-  type;
-  constructor() {
-    this.type = this.constructor.type;
-  }
-  is(...types) {
-    return types.some((type) => this.type === type.type);
-  }
-  as(...types) {
-    if (!this.is(...types))
-      throw new ParsingError(`Cannot cast ${this.type} to one of ${types.map((t) => t.type).join(", ")}`);
-    return this;
-  }
-  hasKey(key) {
-    return Reflect.has(this, key);
-  }
-  key(key) {
-    if (!this.hasKey(key))
-      throw new ParsingError(`Missing key ${key}`);
-    return new Maybe(this[key]);
-  }
-}
-var MAYBE_TAG = "Maybe";
-
-class Maybe {
-  #value;
-  constructor(value) {
-    this.#value = value;
-  }
-  #checkPrimitive(type) {
-    return typeof this.#value === type;
-  }
-  #assertPrimitive(type) {
-    if (!this.#checkPrimitive(type))
-      throw TypeError(`Expected ${type}, got ${this.typeof}`);
-    return this.#value;
-  }
-  get typeof() {
-    return typeof this.#value;
-  }
-  string() {
-    return this.#assertPrimitive("string");
-  }
-  isString() {
-    return this.#checkPrimitive("string");
-  }
-  number() {
-    return this.#assertPrimitive("number");
-  }
-  isNumber() {
-    return this.#checkPrimitive("number");
-  }
-  bigint() {
-    return this.#assertPrimitive("bigint");
-  }
-  isBigint() {
-    return this.#checkPrimitive("bigint");
-  }
-  boolean() {
-    return this.#assertPrimitive("boolean");
-  }
-  isBoolean() {
-    return this.#checkPrimitive("boolean");
-  }
-  symbol() {
-    return this.#assertPrimitive("symbol");
-  }
-  isSymbol() {
-    return this.#checkPrimitive("symbol");
-  }
-  undefined() {
-    return this.#assertPrimitive("undefined");
-  }
-  isUndefined() {
-    return this.#checkPrimitive("undefined");
-  }
-  null() {
-    if (this.#value !== null)
-      throw TypeError(`Expected null, got ${typeof this.#value}`);
-    return this.#value;
-  }
-  isNull() {
-    return this.#value === null;
-  }
-  object() {
-    return this.#assertPrimitive("object");
-  }
-  isObject() {
-    return this.#checkPrimitive("object");
-  }
-  function() {
-    return this.#assertPrimitive("function");
-  }
-  isFunction() {
-    return this.#checkPrimitive("function");
-  }
-  array() {
-    if (!Array.isArray(this.#value))
-      throw TypeError(`Expected array, got ${typeof this.#value}`);
-    return this.#value;
-  }
-  arrayOfMaybe() {
-    let arrayProps = [];
-    return new Proxy(this.array(), {
-      get(target, prop) {
-        if (Reflect.has(arrayProps, prop))
-          return Reflect.get(target, prop);
-        return new Maybe(Reflect.get(target, prop));
-      }
-    });
-  }
-  isArray() {
-    return Array.isArray(this.#value);
-  }
-  node() {
-    if (!(this.#value instanceof YTNode))
-      throw TypeError(`Expected YTNode, got ${this.#value.constructor.name}`);
-    return this.#value;
-  }
-  isNode() {
-    return this.#value instanceof YTNode;
-  }
-  nodeOfType(...types) {
-    return this.node().as(...types);
-  }
-  isNodeOfType(...types) {
-    return this.isNode() && this.node().is(...types);
-  }
-  observed() {
-    if (!this.isObserved())
-      throw TypeError(`Expected ObservedArray, got ${typeof this.#value}`);
-    return this.#value;
-  }
-  isObserved() {
-    return this.#value?.[isObserved];
-  }
-  parsed() {
-    if (!(this.#value instanceof SuperParsedResult))
-      throw TypeError(`Expected SuperParsedResult, got ${typeof this.#value}`);
-    return this.#value;
-  }
-  isParsed() {
-    return this.#value instanceof SuperParsedResult;
-  }
-  any() {
-    return warn(MAYBE_TAG, "This call is not meant to be used outside of debugging. Please use the specific type getter instead."), this.#value;
-  }
-  instanceof(type) {
-    if (!this.isInstanceof(type))
-      throw TypeError(`Expected instance of ${type.name}, got ${this.#value.constructor.name}`);
-    return this.#value;
-  }
-  isInstanceof(type) {
-    return this.#value instanceof type;
-  }
-}
-
-class SuperParsedResult {
-  #result;
-  constructor(result) {
-    this.#result = result;
-  }
-  get is_null() {
-    return this.#result === null;
-  }
-  get is_array() {
-    return !this.is_null && Array.isArray(this.#result);
-  }
-  get is_node() {
-    return !this.is_array;
-  }
-  array() {
-    if (!this.is_array)
-      throw TypeError("Expected an array, got a node");
-    return this.#result;
-  }
-  item() {
-    if (!this.is_node)
-      throw TypeError("Expected a node, got an array");
-    return this.#result;
-  }
-}
-function observe(obj) {
-  return new Proxy(obj, {
-    get(target, prop) {
-      if (prop == "get")
-        return (rule, del_item) => target.find((obj, index) => {
-          let match = deepCompare(rule, obj);
-          if (match && del_item)
-            target.splice(index, 1);
-          return match;
-        });
-      if (prop == isObserved)
-        return !0;
-      if (prop == "getAll")
-        return (rule, del_items) => target.filter((obj, index) => {
-          let match = deepCompare(rule, obj);
-          if (match && del_items)
-            target.splice(index, 1);
-          return match;
-        });
-      if (prop == "matchCondition")
-        return (condition) => target.find((obj) => condition(obj));
-      if (prop == "filterType")
-        return (...types) => observe(target.filter((node) => !!node.is(...types)));
-      if (prop == "firstOfType")
-        return (...types) => target.find((node) => !!node.is(...types));
-      if (prop == "first")
-        return () => target[0];
-      if (prop == "as")
-        return (...types) => observe(target.map((node) => {
-          if (node.is(...types))
-            return node;
-          throw new ParsingError(`Expected node of any type ${types.map((type) => type.type).join(", ")}, got ${node.type}`);
-        }));
-      if (prop == "remove")
-        return (index) => target.splice(index, 1);
-      return Reflect.get(target, prop);
-    }
-  });
-}
-
-class Memo extends Map {
-  getType(...types) {
-    return types = types.flat(), observe(types.flatMap((type) => this.get(type.type) || []));
-  }
-}
-
-// node_modules/youtubei.js/dist/src/parser/classes/misc/AccessibilityContext.js
-class AccessibilityContext {
-  label;
-  constructor(data) {
-    this.label = data.label;
-  }
-}
-// node_modules/youtubei.js/dist/src/parser/classes/misc/AccessibilityData.js
-class AccessibilityData {
-  accessibility_identifier;
-  identifier;
-  label;
-  constructor(data) {
-    if ("accessibilityIdentifier" in data)
-      this.accessibility_identifier = data.accessibilityIdentifier;
-    if ("identifier" in data)
-      this.identifier = {
-        accessibility_id_type: data.identifier.accessibilityIdType
-      };
-    if ("label" in data)
-      this.label = data.label;
-  }
-}
 // node_modules/youtubei.js/dist/src/parser/nodes.js
 var exports_nodes = {};
 __export(exports_nodes, {
@@ -2304,6 +2021,289 @@ __export(exports_nodes, {
   YpcTrailer: () => YpcTrailer
 });
 
+// ui/fetch-bind.ts
+var nativeFetch = globalThis.fetch;
+if (nativeFetch && typeof nativeFetch.bind === "function")
+  globalThis.fetch = nativeFetch.bind(globalThis);
+
+// node_modules/youtubei.js/dist/src/utils/Log.js
+var Level = {
+  NONE: 0,
+  ERROR: 1,
+  WARNING: 2,
+  INFO: 3,
+  DEBUG: 4
+}, log_map = {
+  [Level.ERROR]: (...args) => console.error(...args),
+  [Level.WARNING]: (...args) => console.warn(...args),
+  [Level.INFO]: (...args) => console.info(...args),
+  [Level.DEBUG]: (...args) => console.debug(...args)
+}, log_level = [Level.WARNING];
+function doLog(level, tag, args) {
+  if (!log_map[level] || !log_level.includes(level))
+    return;
+  let tags = ["[YOUTUBEJS]"];
+  if (tag)
+    tags.push(`[${tag}]`);
+  log_map[level](`${tags.join("")}:`, ...args || []);
+}
+var warn = (tag, ...args) => doLog(Level.WARNING, tag, args), error = (tag, ...args) => doLog(Level.ERROR, tag, args), info = (tag, ...args) => doLog(Level.INFO, tag, args), debug = (tag, ...args) => doLog(Level.DEBUG, tag, args);
+
+// node_modules/youtubei.js/dist/src/parser/helpers.js
+var isObserved = Symbol("ObservedArray.isObserved");
+
+class YTNode {
+  static type = "YTNode";
+  type;
+  constructor() {
+    this.type = this.constructor.type;
+  }
+  is(...types) {
+    return types.some((type) => this.type === type.type);
+  }
+  as(...types) {
+    if (!this.is(...types))
+      throw new ParsingError(`Cannot cast ${this.type} to one of ${types.map((t) => t.type).join(", ")}`);
+    return this;
+  }
+  hasKey(key) {
+    return Reflect.has(this, key);
+  }
+  key(key) {
+    if (!this.hasKey(key))
+      throw new ParsingError(`Missing key ${key}`);
+    return new Maybe(this[key]);
+  }
+}
+var MAYBE_TAG = "Maybe";
+
+class Maybe {
+  #value;
+  constructor(value) {
+    this.#value = value;
+  }
+  #checkPrimitive(type) {
+    return typeof this.#value === type;
+  }
+  #assertPrimitive(type) {
+    if (!this.#checkPrimitive(type))
+      throw TypeError(`Expected ${type}, got ${this.typeof}`);
+    return this.#value;
+  }
+  get typeof() {
+    return typeof this.#value;
+  }
+  string() {
+    return this.#assertPrimitive("string");
+  }
+  isString() {
+    return this.#checkPrimitive("string");
+  }
+  number() {
+    return this.#assertPrimitive("number");
+  }
+  isNumber() {
+    return this.#checkPrimitive("number");
+  }
+  bigint() {
+    return this.#assertPrimitive("bigint");
+  }
+  isBigint() {
+    return this.#checkPrimitive("bigint");
+  }
+  boolean() {
+    return this.#assertPrimitive("boolean");
+  }
+  isBoolean() {
+    return this.#checkPrimitive("boolean");
+  }
+  symbol() {
+    return this.#assertPrimitive("symbol");
+  }
+  isSymbol() {
+    return this.#checkPrimitive("symbol");
+  }
+  undefined() {
+    return this.#assertPrimitive("undefined");
+  }
+  isUndefined() {
+    return this.#checkPrimitive("undefined");
+  }
+  null() {
+    if (this.#value !== null)
+      throw TypeError(`Expected null, got ${typeof this.#value}`);
+    return this.#value;
+  }
+  isNull() {
+    return this.#value === null;
+  }
+  object() {
+    return this.#assertPrimitive("object");
+  }
+  isObject() {
+    return this.#checkPrimitive("object");
+  }
+  function() {
+    return this.#assertPrimitive("function");
+  }
+  isFunction() {
+    return this.#checkPrimitive("function");
+  }
+  array() {
+    if (!Array.isArray(this.#value))
+      throw TypeError(`Expected array, got ${typeof this.#value}`);
+    return this.#value;
+  }
+  arrayOfMaybe() {
+    let arrayProps = [];
+    return new Proxy(this.array(), {
+      get(target, prop) {
+        if (Reflect.has(arrayProps, prop))
+          return Reflect.get(target, prop);
+        return new Maybe(Reflect.get(target, prop));
+      }
+    });
+  }
+  isArray() {
+    return Array.isArray(this.#value);
+  }
+  node() {
+    if (!(this.#value instanceof YTNode))
+      throw TypeError(`Expected YTNode, got ${this.#value.constructor.name}`);
+    return this.#value;
+  }
+  isNode() {
+    return this.#value instanceof YTNode;
+  }
+  nodeOfType(...types) {
+    return this.node().as(...types);
+  }
+  isNodeOfType(...types) {
+    return this.isNode() && this.node().is(...types);
+  }
+  observed() {
+    if (!this.isObserved())
+      throw TypeError(`Expected ObservedArray, got ${typeof this.#value}`);
+    return this.#value;
+  }
+  isObserved() {
+    return this.#value?.[isObserved];
+  }
+  parsed() {
+    if (!(this.#value instanceof SuperParsedResult))
+      throw TypeError(`Expected SuperParsedResult, got ${typeof this.#value}`);
+    return this.#value;
+  }
+  isParsed() {
+    return this.#value instanceof SuperParsedResult;
+  }
+  any() {
+    return warn(MAYBE_TAG, "This call is not meant to be used outside of debugging. Please use the specific type getter instead."), this.#value;
+  }
+  instanceof(type) {
+    if (!this.isInstanceof(type))
+      throw TypeError(`Expected instance of ${type.name}, got ${this.#value.constructor.name}`);
+    return this.#value;
+  }
+  isInstanceof(type) {
+    return this.#value instanceof type;
+  }
+}
+
+class SuperParsedResult {
+  #result;
+  constructor(result) {
+    this.#result = result;
+  }
+  get is_null() {
+    return this.#result === null;
+  }
+  get is_array() {
+    return !this.is_null && Array.isArray(this.#result);
+  }
+  get is_node() {
+    return !this.is_array;
+  }
+  array() {
+    if (!this.is_array)
+      throw TypeError("Expected an array, got a node");
+    return this.#result;
+  }
+  item() {
+    if (!this.is_node)
+      throw TypeError("Expected a node, got an array");
+    return this.#result;
+  }
+}
+function observe(obj) {
+  return new Proxy(obj, {
+    get(target, prop) {
+      if (prop == "get")
+        return (rule, del_item) => target.find((obj, index) => {
+          let match = deepCompare(rule, obj);
+          if (match && del_item)
+            target.splice(index, 1);
+          return match;
+        });
+      if (prop == isObserved)
+        return !0;
+      if (prop == "getAll")
+        return (rule, del_items) => target.filter((obj, index) => {
+          let match = deepCompare(rule, obj);
+          if (match && del_items)
+            target.splice(index, 1);
+          return match;
+        });
+      if (prop == "matchCondition")
+        return (condition) => target.find((obj) => condition(obj));
+      if (prop == "filterType")
+        return (...types) => observe(target.filter((node) => !!node.is(...types)));
+      if (prop == "firstOfType")
+        return (...types) => target.find((node) => !!node.is(...types));
+      if (prop == "first")
+        return () => target[0];
+      if (prop == "as")
+        return (...types) => observe(target.map((node) => {
+          if (node.is(...types))
+            return node;
+          throw new ParsingError(`Expected node of any type ${types.map((type) => type.type).join(", ")}, got ${node.type}`);
+        }));
+      if (prop == "remove")
+        return (index) => target.splice(index, 1);
+      return Reflect.get(target, prop);
+    }
+  });
+}
+
+class Memo extends Map {
+  getType(...types) {
+    return types = types.flat(), observe(types.flatMap((type) => this.get(type.type) || []));
+  }
+}
+
+// node_modules/youtubei.js/dist/src/parser/classes/misc/AccessibilityContext.js
+class AccessibilityContext {
+  label;
+  constructor(data) {
+    this.label = data.label;
+  }
+}
+// node_modules/youtubei.js/dist/src/parser/classes/misc/AccessibilityData.js
+class AccessibilityData {
+  accessibility_identifier;
+  identifier;
+  label;
+  constructor(data) {
+    if ("accessibilityIdentifier" in data)
+      this.accessibility_identifier = data.accessibilityIdentifier;
+    if ("identifier" in data)
+      this.identifier = {
+        accessibility_id_type: data.identifier.accessibilityIdType
+      };
+    if ("label" in data)
+      this.label = data.label;
+  }
+}
 // node_modules/youtubei.js/dist/src/utils/Cache.js
 class UniversalCache {
   #cache;
@@ -32860,7 +32860,7 @@ function scoreCandidate(v) {
     score -= 25;
   if ((v.title.replace(/[^a-zA-Z]/g, "").length > 10 ? v.title.replace(/[^A-Z]/g, "").length / v.title.replace(/[^a-zA-Z]/g, "").length : 0) > 0.6)
     score -= 15;
-  return Math.round(Math.max(1, Math.min(100, score)));
+  return Math.round(Math.max(1, score));
 }
 async function searchAndFilterTopicWithStats(topic, maxResults = 4) {
   let yt = await getInnertube(), search = await searchWithTimeout(yt, topic, {
