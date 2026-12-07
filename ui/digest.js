@@ -836,7 +836,7 @@ function renderMainDigest() {
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold uppercase">${esc(String(v.videoType).replace("_", " "))}</span>
                 <span class="px-2 py-0.5 rounded border ${verdictColor} font-medium">Verdict: ${esc(v.worthWatchingFull)}</span>
-                <span class="text-slate-400">Signal ${esc(v.signalScore)}/100 • ${esc(v.durationText)}</span>
+                <span class="text-slate-400">Signal ${esc(v.signalScore)} • ${esc(v.durationText)}</span>
               </div>
               <h3 class="text-lg font-bold text-white leading-snug">
                 ${/^https?:\/\//i.test(String(v.url ?? "")) ? `<a href="${esc(v.url)}" target="_blank" class="hover:text-red-400 transition">${idx + 1}. ${esc(v.title)}</a>` : `<span>${idx + 1}. ${esc(v.title)}</span>`}
