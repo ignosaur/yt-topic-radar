@@ -130,7 +130,7 @@ async function main() {
   console.log(`\n✅ Filtered down to Top ${candidates.length} High-Signal Videos:`);
   for (const [idx, v] of candidates.entries()) {
     console.log(
-      `  ${idx + 1}. [Signal ${v.signalScore}/100] "${v.title}" — ${v.channelName} (${v.durationText}, ${v.viewCount.toLocaleString()} views, Chapters: ${v.hasChapters ? "Yes" : "No"})`
+      `  ${idx + 1}. [Signal ${v.signalScore}] "${v.title}" — ${v.channelName} (${v.durationText}, ${v.viewCount.toLocaleString()} views, Chapters: ${v.hasChapters ? "Yes" : "No"})`
     );
   }
 

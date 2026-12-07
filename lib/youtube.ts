@@ -210,7 +210,9 @@ export function scoreCandidate(v: Omit<VideoCandidate, "signalScore">): number {
       : 0;
   if (upperRatio > 0.6) score -= 15;
 
-  return Math.round(Math.max(1, Math.min(100, score)));
+  // No upper cap: capping at 100 tied most high-signal videos together and made
+  // their order arbitrary. This score is points for ranking, not a percentage.
+  return Math.round(Math.max(1, score));
 }
 
 /**
