@@ -1,4 +1,4 @@
-# Chrome Web Store Submission Checklist — Topic Digest for YouTube v1.0.0
+# Chrome Web Store Submission Checklist — Topic Digest for YouTube v1.0.1
 
 Status: **not submitted; not approved.** This checklist prepares an **unlisted** release. The
 public flip is a separate owner decision and is not covered here.
@@ -14,7 +14,7 @@ Do not tick a box until the step is actually done.
 - [ ] Run `bun run verify:package` and confirm it reports `PASS 37 checks`.
 - [ ] Run `bun run preflight:m3` and confirm it reports `GO` with `blockers=0`. It is expected to
       report `NO-GO` until all owner placeholders and unchecked items are resolved.
-- [ ] Confirm the upload artifact is exactly `dist/yt-topic-radar-v1.0.0.zip` (version `1.0.0`).
+- [ ] Confirm the upload artifact is exactly `dist/yt-topic-radar-v1.0.1.zip` (version `1.0.1`).
 
 ## 1. Developer account
 
@@ -28,9 +28,9 @@ Do not tick a box until the step is actually done.
 
 | Field | Value |
 |---|---|
-| Upload artifact | `dist/yt-topic-radar-v1.0.0.zip` |
+| Upload artifact | `dist/yt-topic-radar-v1.0.1.zip` |
 | Name | Topic Digest for YouTube |
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Category | Productivity |
 | Language | English |
 | Visibility | Unlisted |
@@ -40,9 +40,9 @@ Do not tick a box until the step is actually done.
 | Screenshots | `store/screenshots/` (5 × 1280×800 PNG, neutral demo content) |
 
 - [ ] Create a new item in the developer dashboard.
-- [ ] Upload `dist/yt-topic-radar-v1.0.0.zip`.
+- [ ] Upload `dist/yt-topic-radar-v1.0.1.zip`.
 - [ ] Enter the name **Topic Digest for YouTube**.
-- [ ] Confirm the version shown is **1.0.0**.
+- [ ] Confirm the version shown is **1.0.1**.
 - [ ] Set the category to **Productivity**.
 - [ ] Set the language to **English**.
 - [ ] Set visibility to **Unlisted**.
@@ -116,5 +116,5 @@ submission, but re-run them if the build changes.
 | Package audit | `bun run verify:package` | PASS, 37 checks |
 | Extracted-zip smoke | `node tests/standalone-smoke.mjs` against the extracted zip | 6/6 |
 | Zip contents | 12 entries, including `manifest.json`, `digest.js`, `rules.json`, slim `background.js` | Confirmed |
-| Version consistency | `package.json`, `scripts/manifest.prod.json`, and zip `manifest.json` | `1.0.0` |
+| Version consistency | `package.json`, `scripts/manifest.prod.json`, and zip `manifest.json` | `1.0.1` |
 | Prod permissions | No localhost, no `alarms`, no `notifications` | Confirmed by verifier |

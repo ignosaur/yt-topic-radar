@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Topic Digest for YouTube (Dev)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Subscribe to topics on YouTube, filter out clickbait, and get deep timestamped AI summaries. Unofficial; not affiliated with YouTube.",
   "permissions": ["storage", "sidePanel", "alarms", "tabs", "notifications"],
   "host_permissions": [
